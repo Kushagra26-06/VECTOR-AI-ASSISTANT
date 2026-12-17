@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VECTOR</title>
+  <style>
+    :root {
+      --bg: #0b0e17;
+      --sidebar: rgba(17, 21, 33, 0.88);
+      --card: rgba(24, 29, 44, 0.82);
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #eef1f7;
+      --muted: #94a0b8;
+      --accent: #4f8cff;
+      --accent-hover: #3b78eb;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 60% 35%, #11182c 0%, #090c14 100%);
+      color: var(--text);
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      position: relative;
+    }
+    /* Subtle magnetic constellation canvas */
+    #bgCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+    /* Default OS cursor enabled for zero lag */
+    .sidebar {
+      width: 270px;
+      background: var(--sidebar);
+      backdrop-filter: blur(12px);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      gap: 12px;
+      z-index: 1;
+    }
+    .brand {
+      font-size: 1.15rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 2px;
+    }
+    .btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: rgba(45, 53, 78, 0.85); }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      text-align: center;
+      font-weight: 600;
+    }
+    .btn.primary:hover { background: var(--accent-hover); }
+    .section-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-top: 6px;
+      padding: 0 4px;
+    }
+    .chat-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .chat-list::-webkit-scrollbar, .chat-box::-webkit-scrollbar { display: none; }
+    .chat-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      transition: background 0.15s, color 0.15s;
+    }
+    .chat-item:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+    }
+    .chat-item.active {
+      background: rgba(79, 140, 255, 0.18);
+      color: var(--text);
+      border: 1px solid rgba(79, 140, 255, 0.35);
+    }
+    .chat-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+    .dots-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      opacity: 0;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    .chat-item:hover .dots-btn, .dots-btn.open { opacity: 1; }
+    .dots-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.08); }
+    .chat-menu {
+      position: absolute;
+      right: 8px;
+      top: 34px;
+      background: #1b2030;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      min-width: 120px;
+      z-index: 50;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .chat-menu button {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      text-align: left;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .chat-menu button svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.8; flex-shrink: 0; }
+    .chat-menu button:hover { background: rgba(255, 255, 255, 0.08); }
+    .chat-menu button.delete-opt { color: #f87171; }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: var(--muted);
+      padding: 8px 4px;
+      border-top: 1px solid var(--border);
+    }
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      z-index: 1;
+    }
+    .chat-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 880px;
+      width: 100%;
+      margin: 0 auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .msg {
+      padding: 14px 18px;
+      border-radius: 14px;
+      line-height: 1.58;
+      max-width: 82%;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      backdrop-filter: blur(8px);
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: rgba(29, 64, 138, 0.92);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      color: #fff;
+    }
+    .msg.assistant {
+      align-self: flex-start;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .input-wrap {
+      padding: 16px 24px 22px;
+    }
+    .input-bar {
+      max-width: 880px;
+      margin: 0 auto;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 14px;
+    }
+    textarea {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.98rem;
+      resize: none;
+      outline: none;
+      max-height: 140px;
+      line-height: 1.4;
+      cursor: text !important;
+      caret-color: #ff1e38;
+    }
+    .icon-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+    .icon-btn.recording {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+    }
+    .icon-btn.send {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bgCanvas"></canvas>
+
+  <aside class="sidebar">
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M5 7C7 16 11 23 15 28C12.5 21 10 14 9 6L5 7Z" fill="#4f8cff"/>
+        <path d="M10 5.5C12 14.5 15 21.5 18.5 26.5C16.5 20 14.5 13 13.5 4.5L10 5.5Z" fill="#4f8cff"/>
+        <path d="M27 4C21 11 16 19 12.5 27C17 20 22 13 28 6L27 4Z" fill="#a3e635"/>
+        <path d="M22 4.5C17 11 13 18 10 25.5C14 19 18 12.5 23.5 5.5L22 4.5Z" fill="#a3e635"/>
+      </svg>
+      <span>VECTOR</span>
+    </div>
+    <button class="btn primary" id="newChatBtn">+ New Chat</button>
+    <div class="section-label">Recent Chats</div>
+    <div class="chat-list" id="chatList"></div>
+    <div class="toggle-row">
+      <span>🔊 Voice Replies</span>
+      <input type="checkbox" id="ttsToggle" />
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="chat-box" id="chatBox">
+      <div class="msg assistant">Hello! I'm VECTOR, your personal AI assistant. Type a message or click the mic button to talk.</div>
+    </div>
+    <div class="input-wrap">
+      <div id="filePreview" style="max-width:880px;margin:0 auto 6px;font-size:0.82rem;color:#94a0b8;display:none;"></div>
+      <div class="input-bar">
+        <input type="file" id="fileInput" accept="image/*,.pdf,.docx,.xlsx,.xls,.csv,.txt" style="display:none;" />
+        <button class="icon-btn" id="uploadBtn" title="Upload Image, PDF, Word, Excel, CSV" style="font-size:1.1rem;font-weight:600;">+</button>
+        <textarea id="promptInput" rows="1" placeholder="Message VECTOR..."></textarea>
+        <button class="icon-btn" id="micBtn" title="Voice Input">🎙️</button>
+        <button class="icon-btn send" id="sendBtn">Send</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // --- Track mouse for magnetic background repel ---
+    const mouse = { x: -9999, y: -9999 };
+
+    window.addEventListener("mousemove", (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    });
+
+    // --- Subtle Magnetic Constellation Background ---
+    const canvas = document.getElementById("bgCanvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    const PARTICLE_COUNT = 230;
+    const LINK_DIST = 195;
+    const REPEL_RADIUS = 130;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      particles.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: (Math.random() - 0.5) * 0.35,
+        r: Math.random() * 1.4 + 0.8,
+        rgb: i % 2 === 0 ? "57, 255, 20" : "255, 95, 110",
+      });
+    }
+
+    function animateBg() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        // Magnetic repulsion from cursor
+        const dx = p.x - mouse.x;
+        const dy = p.y - mouse.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < REPEL_RADIUS && dist > 0) {
+          const force = (REPEL_RADIUS - dist) / REPEL_RADIUS;
+          p.x += (dx / dist) * force * 4.5;
+          p.y += (dy / dist) * force * 4.5;
+        }
+
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+        if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${p.rgb}, 0.22)`;
+        ctx.fill();
+
+        for (let j = i + 1; j < particles.length; j++) {
+          const p2 = particles[j];
+          const d = Math.hypot(p.x - p2.x, p.y - p2.y);
+          if (d < LINK_DIST) {
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.strokeStyle = `rgba(${p.rgb}, ${(1 - d / LINK_DIST) * 0.11})`;
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+          }
+        }
+      }
+      requestAnimationFrame(animateBg);
+    }
+    animateBg();
+
+    // --- Chat & Saved Sessions ---
+    const chatBox = document.getElementById("chatBox");
+    const chatList = document.getElementById("chatList");
+    const promptInput = document.getElementById("promptInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const micBtn = document.getElementById("micBtn");
+    const ttsToggle = document.getElementById("ttsToggle");
+    const newChatBtn = document.getElementById("newChatBtn");
+    const fileInput = document.getElementById("fileInput");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const filePreview = document.getElementById("filePreview");
+
+    let sessionId = "session-" + Date.now();
+    let selectedFile = null;
+
+    uploadBtn.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+      selectedFile = fileInput.files[0] || null;
+      if (selectedFile) {
+        filePreview.style.display = "block";
+        filePreview.textContent = `📎 Attached: ${selectedFile.name}`;
+      } else {
+        filePreview.style.display = "none";
+      }
+    });
+
+    function renderMessageHtml(text) {
+      let out = text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+      // Clean common LaTeX math into readable Unicode
+      out = out.replace(/\\times/g, "×").replace(/\\rightarrow/g, "→").replace(/\$([^$]+)\$/g, "$1");
+      // Fenced code blocks with language header + Copy button
+      out = out.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
+        const label = lang || "Code";
+        return `<div style="background:#0d111a;border:1px solid rgba(255,255,255,0.08);border-radius:10px;margin:8px 0;overflow:hidden;">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:rgba(255,255,255,0.04);border-bottom:1px solid rgba(255,255,255,0.06);font-size:0.78rem;color:#94a0b8;">
+            <span>&lt;/&gt; ${label}</span>
+            <button type="button" onclick="navigator.clipboard.writeText(this.closest('div').nextElementSibling.innerText);this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500);" style="background:transparent;border:1px solid rgba(255,255,255,0.14);color:#eef1f7;padding:2px 8px;border-radius:6px;font-size:0.75rem;">Copy</button>
+          </div>
+          <pre style="padding:12px;overflow-x:auto;margin:0;font-family:Consolas,monospace;font-size:0.88rem;"><code>${code}</code></pre>
+        </div>`;
+      });
+      // Inline code & bold
+      out = out.replace(/`([^`]+)`/g, '<code style="background:rgba(255,255,255,0.08);padding:2px 5px;border-radius:4px;font-family:Consolas,monospace;font-size:0.88em;">$1</code>');
+      out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      // Markdown links & file output links
+      out = out.replace(
+        /\[([^\]]+)\]\(([^)]+)\)/g,
+        '<a href="$2" target="_blank" download style="color:#60a5fa;text-decoration:underline;">$1</a>'
+      );
+      return out.replace(
+        /(^|\s)(\/files\/outputs\/[^\s<]+)/g,
+        '$1<a href="$2" target="_blank" download style="color:#60a5fa;text-decoration:underline;">⬇️ Download $2</a>'
+      );
+    }
+
+    function appendMessage(role, text) {
+      const div = document.createElement("div");
+      div.className = "msg " + (role === "model" ? "assistant" : role);
+      if (role === "user") {
+        div.textContent = text;
+      } else {
+        div.innerHTML = renderMessageHtml(text);
+      }
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      return div;
+    }
+
+    function speak(text) {
+      if (!ttsToggle.checked || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+    }
+
+    document.addEventListener("click", () => {
+      document.querySelectorAll(".chat-menu").forEach((m) => m.remove());
+      document.querySelectorAll(".dots-btn.open").forEach((b) => b.classList.remove("open"));
+    });
+
+    async function loadSessions() {
+      const res = await fetch("/sessions");
+      const sessions = await res.json();
+      chatList.innerHTML = "";
+      sessions.forEach((s) => {
+        const item = document.createElement("div");
+        item.className = "chat-item" + (s.id === sessionId ? " active" : "");
+
+        const titleSpan = document.createElement("span");
+        titleSpan.className = "chat-title";
+        titleSpan.textContent = (s.pinned ? "📌 " : "") + s.title;
+        titleSpan.onclick = () => openSession(s.id);
+
+        const dotsBtn = document.createElement("button");
+        dotsBtn.className = "dots-btn";
+        dotsBtn.textContent = "⋮";
+        dotsBtn.title = "Chat options";
+        dotsBtn.onclick = (e) => {
+          e.stopPropagation();
+          const alreadyOpen = item.querySelector(".chat-menu");
+          document.querySelectorAll(".chat-menu").forEach((m) => m.remove());
+          document.querySelectorAll(".dots-btn.open").forEach((b) => b.classList.remove("open"));
+          if (alreadyOpen) return;
+
+          dotsBtn.classList.add("open");
+          const menu = document.createElement("div");
+          menu.className = "chat-menu";
+          menu.onclick = (ev) => ev.stopPropagation();
+
+          const pinOpt = document.createElement("button");
+          pinOpt.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg><span>${s.pinned ? "Unpin" : "Pin"}</span>`;
+          pinOpt.onclick = async () => {
+            await fetch(`/sessions/${s.id}/pin`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ pinned: !s.pinned }),
+            });
+            loadSessions();
+          };
+
+          const renameOpt = document.createElement("button");
+          renameOpt.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Rename</span>`;
+          renameOpt.onclick = () => {
+            menu.remove();
+            dotsBtn.classList.remove("open");
+            const input = document.createElement("input");
+            input.type = "text";
+            input.value = s.title;
+            input.style.cssText = "flex:1;background:#0f131f;color:#eef1f7;border:1px solid #4f8cff;border-radius:6px;padding:3px 6px;font-size:0.85rem;outline:none;min-width:0;";
+            titleSpan.replaceWith(input);
+            input.focus();
+            input.select();
+            const save = async () => {
+              const newTitle = input.value.trim();
+              if (newTitle && newTitle !== s.title) {
+                await fetch(`/sessions/${s.id}`, {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ title: newTitle }),
+                });
+              }
+              loadSessions();
+            };
+            input.onkeydown = (ev) => {
+              if (ev.key === "Enter") save();
+              if (ev.key === "Escape") loadSessions();
+            };
+            input.onblur = save;
+          };
+
+          const deleteOpt = document.createElement("button");
+          deleteOpt.className = "delete-opt";
+          deleteOpt.innerHTML = `<svg viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span>Delete</span>`;
+          deleteOpt.onclick = async () => {
+            await fetch(`/sessions/${s.id}`, { method: "DELETE" });
+            if (s.id === sessionId) {
+              sessionId = "session-" + Date.now();
+              chatBox.innerHTML = "";
+              appendMessage("assistant", "Chat deleted. Started a new conversation.");
+            }
+            loadSessions();
+          };
+
+          menu.appendChild(pinOpt);
+          menu.appendChild(renameOpt);
+          menu.appendChild(deleteOpt);
+          item.appendChild(menu);
+        };
+
+        item.appendChild(titleSpan);
+        item.appendChild(dotsBtn);
+        chatList.appendChild(item);
+      });
+    }
+
+    async function openSession(id) {
+      sessionId = id;
+      const res = await fetch(`/sessions/${id}/messages`);
+      const msgs = await res.json();
+      chatBox.innerHTML = "";
+      if (msgs.length === 0) {
+        appendMessage("assistant", "Empty chat. Send a message to continue.");
+      } else {
+        msgs.forEach((m) => appendMessage(m.role, m.content));
+      }
+      loadSessions();
+    }
+
+    async function sendMessage() {
+      const text = promptInput.value.trim();
+      if (!text && !selectedFile) return;
+      const msgText = text || "Analyze this file";
+      promptInput.value = "";
+      promptInput.style.height = "auto";
+      appendMessage("user", selectedFile ? `[📎 ${selectedFile.name}] ${msgText}` : msgText);
+      const thinking = appendMessage("assistant", "Thinking...");
+
+      try {
+        let res;
+        if (selectedFile) {
+          const form = new FormData();
+          form.append("file", selectedFile);
+          form.append("message", msgText);
+          form.append("session_id", sessionId);
+          res = await fetch("/chat/upload", { method: "POST", body: form });
+          selectedFile = null;
+          fileInput.value = "";
+          filePreview.style.display = "none";
+        } else {
+          res = await fetch("/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: msgText, session_id: sessionId }),
+          });
+        }
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Request failed");
+        thinking.innerHTML = renderMessageHtml(data.reply);
+        speak(data.reply);
+        loadSessions();
+      } catch (err) {
+        thinking.textContent = "Error: " + err.message;
+      }
+    }
+
+    // Auto-resize textarea up to ~6 lines
+    promptInput.addEventListener("input", () => {
+      promptInput.style.height = "auto";
+      promptInput.style.height = Math.min(promptInput.scrollHeight, 145) + "px";
+    });
+
+    sendBtn.addEventListener("click", sendMessage);
+    promptInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    newChatBtn.addEventListener("click", () => {
+      sessionId = "session-" + Date.now();
+      chatBox.innerHTML = "";
+      appendMessage("assistant", "Started a new conversation. How can I help?");
+      loadSessions();
+    });
+
+    // Voice Input (Web Speech API)
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.interimResults = false;
+      let isRecording = false;
+
+      micBtn.addEventListener("click", () => {
+        if (isRecording) recognition.stop();
+        else {
+          isRecording = true;
+          micBtn.classList.add("recording");
+          recognition.start();
+        }
+      });
+
+      recognition.onresult = (e) => {
+        promptInput.value = e.results[0][0].transcript;
+        sendMessage();
+      };
+      recognition.onend = () => {
+        isRecording = false;
+        micBtn.classList.remove("recording");
+      };
+    } else {
+      micBtn.disabled = true;
+    }
+
+    loadSessions();
+  </script>
+</body>
+</html>
