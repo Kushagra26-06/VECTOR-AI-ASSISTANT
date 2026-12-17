@@ -1,6 +1,6 @@
 # ⚡ VECTOR — Personal AI Assistant
 
-> A full-featured, Jarvis-inspired personal AI assistant built with **FastAPI**, **Google Gemini**, **SQLite**, and a custom **interactive web UI**.
+> A full-featured, personal AI assistant built with **FastAPI**, **Google Gemini**, **SQLite**, and a custom **interactive web UI**.
 
 ---
 
