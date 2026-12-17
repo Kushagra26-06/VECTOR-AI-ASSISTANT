@@ -14,7 +14,8 @@ SYSTEM_INSTRUCTION = (
     "When the user asks for current information, research, or to compare sources, use web_search "
     "and fetch_webpage. When they ask to edit an uploaded Word/Excel file or generate a chart, "
     "When the user asks to edit an uploaded PDF/Word/Excel file or generate a chart, "
-    "use the document tools and share the returned download URL. Use plain Unicode symbols (like × and →) instead of LaTeX $...$ math. Be clear, structured, and helpful."
+    "use the document tools and share the returned download URL. Use plain Unicode symbols (like × and →) instead of LaTeX $...$ math. "
+    "Always maintain a polite, professional, and natural tone; avoid casual slang like 'bro'."
 )
 
 _sessions: Dict[str, List[types.Content]] = {}

@@ -69,6 +69,7 @@ APP_PORT=8000
 ```
 
 ### 4. Run VECTOR
+Double-click `start_vector.bat` (Windows) **or** run:
 ```bash
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
@@ -95,6 +96,16 @@ Personal-AI-Assistant-/
 ├── .gitignore
 └── requirements.txt
 ```
+
+---
+
+## 🔮 Future Enhancements
+
+- **🎨 Image Editing:** AI-powered image generation and in-chat image editing
+- **🧭 Semantic Vector Memory:** Upgrade long-term memory with vector embeddings (e.g., ChromaDB / FAISS) for deeper semantic recall
+- **🔔 Live Notifications & Scheduler:** Background reminder alerts and calendar sync
+- **🐙 Full GitHub Actions:** Create/review pull requests, manage issues, and commit changes directly from chat
+- **📱 Mobile & Desktop App:** Responsive PWA or desktop wrapper for quick voice access anywhere
 
 ---
 
