@@ -217,6 +217,7 @@
     .msg.assistant th { color: #fff; font-weight: 600; }
     .msg.assistant a, .msg.assistant a:visited { color: #60a5fa; text-decoration: underline; }
     .msg.assistant a:hover { color: #93c5fd; }
+    .msg.assistant img { max-width: 100%; max-height: 220px; border-radius: 10px; margin: 8px 6px 8px 0; object-fit: cover; border: 1px solid rgba(255,255,255,0.1); cursor: pointer; }
     .input-wrap {
       padding: 16px 24px 22px;
     }
@@ -487,6 +488,7 @@
       let html = (typeof marked !== "undefined")
         ? marked.parse(clean, { breaks: true, gfm: true })
         : clean.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>");
+      html = html.replace(/<img /g, '<img onerror="this.style.display=\'none\'" ');
       // Add Copy header to <pre><code> blocks
       html = html.replace(/<pre><code(?: class="language-([^"]*)")?>([\s\S]*?)<\/code><\/pre>/g, (_, lang, code) => {
         const label = lang || "Code";
@@ -565,7 +567,21 @@
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ pinned: !s.pinned }),
             });
-            loadSessions();
+            chatBox.addEventListener("click", (e) => {
+      if (e.target && e.target.tagName === "IMG") {
+        const modal = document.getElementById("previewModal");
+        document.getElementById("previewTitle").textContent = e.target.alt || "Image";
+        const body = document.getElementById("previewBody");
+        body.innerHTML = "";
+        const img = document.createElement("img");
+        img.src = e.target.src;
+        img.style.cssText = "max-width:82vw;max-height:74vh;border-radius:8px;object-fit:contain;";
+        body.appendChild(img);
+        modal.style.display = "flex";
+      }
+    });
+
+    loadSessions();
           };
 
           const renameOpt = document.createElement("button");
@@ -589,7 +605,21 @@
                   body: JSON.stringify({ title: newTitle }),
                 });
               }
-              loadSessions();
+              chatBox.addEventListener("click", (e) => {
+      if (e.target && e.target.tagName === "IMG") {
+        const modal = document.getElementById("previewModal");
+        document.getElementById("previewTitle").textContent = e.target.alt || "Image";
+        const body = document.getElementById("previewBody");
+        body.innerHTML = "";
+        const img = document.createElement("img");
+        img.src = e.target.src;
+        img.style.cssText = "max-width:82vw;max-height:74vh;border-radius:8px;object-fit:contain;";
+        body.appendChild(img);
+        modal.style.display = "flex";
+      }
+    });
+
+    loadSessions();
             };
             input.onkeydown = (ev) => {
               if (ev.key === "Enter") save();
@@ -608,7 +638,21 @@
               chatBox.innerHTML = "";
               appendMessage("assistant", "Chat deleted. Started a new conversation.");
             }
-            loadSessions();
+            chatBox.addEventListener("click", (e) => {
+      if (e.target && e.target.tagName === "IMG") {
+        const modal = document.getElementById("previewModal");
+        document.getElementById("previewTitle").textContent = e.target.alt || "Image";
+        const body = document.getElementById("previewBody");
+        body.innerHTML = "";
+        const img = document.createElement("img");
+        img.src = e.target.src;
+        img.style.cssText = "max-width:82vw;max-height:74vh;border-radius:8px;object-fit:contain;";
+        body.appendChild(img);
+        modal.style.display = "flex";
+      }
+    });
+
+    loadSessions();
           };
 
           menu.appendChild(pinOpt);
@@ -633,7 +677,21 @@
       } else {
         msgs.forEach((m) => appendMessage(m.role, m.content));
       }
-      loadSessions();
+      chatBox.addEventListener("click", (e) => {
+      if (e.target && e.target.tagName === "IMG") {
+        const modal = document.getElementById("previewModal");
+        document.getElementById("previewTitle").textContent = e.target.alt || "Image";
+        const body = document.getElementById("previewBody");
+        body.innerHTML = "";
+        const img = document.createElement("img");
+        img.src = e.target.src;
+        img.style.cssText = "max-width:82vw;max-height:74vh;border-radius:8px;object-fit:contain;";
+        body.appendChild(img);
+        modal.style.display = "flex";
+      }
+    });
+
+    loadSessions();
     }
 
     async function sendMessage() {
@@ -665,7 +723,21 @@
         if (!res.ok) throw new Error(data.detail || "Request failed");
         thinking.innerHTML = renderMessageHtml(data.reply);
         speak(data.reply);
-        loadSessions();
+        chatBox.addEventListener("click", (e) => {
+      if (e.target && e.target.tagName === "IMG") {
+        const modal = document.getElementById("previewModal");
+        document.getElementById("previewTitle").textContent = e.target.alt || "Image";
+        const body = document.getElementById("previewBody");
+        body.innerHTML = "";
+        const img = document.createElement("img");
+        img.src = e.target.src;
+        img.style.cssText = "max-width:82vw;max-height:74vh;border-radius:8px;object-fit:contain;";
+        body.appendChild(img);
+        modal.style.display = "flex";
+      }
+    });
+
+    loadSessions();
       } catch (err) {
         thinking.textContent = "Error: " + err.message;
       }
@@ -689,7 +761,21 @@
       sessionId = "session-" + Date.now();
       chatBox.innerHTML = "";
       appendMessage("assistant", "How can I help you?");
-      loadSessions();
+      chatBox.addEventListener("click", (e) => {
+      if (e.target && e.target.tagName === "IMG") {
+        const modal = document.getElementById("previewModal");
+        document.getElementById("previewTitle").textContent = e.target.alt || "Image";
+        const body = document.getElementById("previewBody");
+        body.innerHTML = "";
+        const img = document.createElement("img");
+        img.src = e.target.src;
+        img.style.cssText = "max-width:82vw;max-height:74vh;border-radius:8px;object-fit:contain;";
+        body.appendChild(img);
+        modal.style.display = "flex";
+      }
+    });
+
+    loadSessions();
     });
 
     // Voice Input (Web Speech API)
@@ -720,6 +806,20 @@
     } else {
       micBtn.disabled = true;
     }
+
+    chatBox.addEventListener("click", (e) => {
+      if (e.target && e.target.tagName === "IMG") {
+        const modal = document.getElementById("previewModal");
+        document.getElementById("previewTitle").textContent = e.target.alt || "Image";
+        const body = document.getElementById("previewBody");
+        body.innerHTML = "";
+        const img = document.createElement("img");
+        img.src = e.target.src;
+        img.style.cssText = "max-width:82vw;max-height:74vh;border-radius:8px;object-fit:contain;";
+        body.appendChild(img);
+        modal.style.display = "flex";
+      }
+    });
 
     loadSessions();
   </script>

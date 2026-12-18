@@ -32,3 +32,16 @@ def fetch_webpage(url: str, max_chars: int = 5000) -> str:
         tag.decompose()
     text = " ".join(soup.get_text(separator=" ").split())
     return text[:max_chars]
+
+
+def image_search(query: str, max_results: int = 4) -> List[Dict[str, str]]:
+    """Search for relevant images using DuckDuckGo and return title and image URL."""
+    results: List[Dict[str, str]] = []
+    with DDGS() as ddgs:
+        for r in ddgs.images(query, max_results=max_results * 2):
+            url = r.get("image", "")
+            if url:
+                results.append({"title": r.get("title", "Image"), "image_url": url})
+            if len(results) >= max_results:
+                break
+    return results

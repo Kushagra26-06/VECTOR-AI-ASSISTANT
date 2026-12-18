@@ -1,4 +1,5 @@
 import mimetypes
+import time
 from pathlib import Path
 from typing import Dict, List, Optional
 from urllib.parse import quote
@@ -17,7 +18,8 @@ SYSTEM_INSTRUCTION = (
     "When the user asks to edit an uploaded PDF/Word/Excel file or generate a chart, "
     "use the document tools and share the returned download URL. Use plain Unicode symbols (like × and →) instead of LaTeX $...$ math. "
     "Always maintain a polite, professional, and natural tone; avoid casual slang like 'bro'. "
-    "For educational or conceptual questions, give thorough, well-structured answers with clear headings, bullet points, and a comparison table when helpful."
+    "For educational or conceptual questions, give thorough, well-structured answers with clear headings, bullet points, and a comparison table when helpful. "
+    "When explaining visual topics (like network topologies, astronomy, diagrams, places, or concepts), call `search_images` with `count=4` and embed **all 3 to 4** returned images in your reply using Markdown `![title](image_url)`."
 )
 
 _sessions: Dict[str, List[types.Content]] = {}
@@ -50,6 +52,11 @@ def clear_history(session_id: str) -> None:
 def web_search(query: str) -> list:
     """Search the internet for current information, articles, and sources."""
     return research.web_search(query, max_results=5)
+
+
+def search_images(query: str, count: int = 4) -> list:
+    """Search for 3-4 accurate images for a topic and return their titles and URLs."""
+    return research.image_search(query, max_results=min(max(count, 3), 4))
 
 
 def fetch_webpage(url: str) -> str:
@@ -142,6 +149,7 @@ def convert_word_to_pdf(filename: str) -> str:
 
 TOOLS = [
     web_search,
+    search_images,
     fetch_webpage,
     edit_pdf_document,
     edit_word_document,
@@ -190,15 +198,24 @@ def chat(
     if memory_context:
         system_text += f"\n\nRelevant long-term memory:\n{memory_context}"
 
-    response = client.models.generate_content(
-        model=GEMINI_MODEL,
-        contents=history,
-        config=types.GenerateContentConfig(
-            system_instruction=system_text,
-            tools=TOOLS,
-            temperature=0.7,
-        ),
-    )
+    response = None
+    for attempt in range(3):
+        try:
+            response = client.models.generate_content(
+                model=GEMINI_MODEL,
+                contents=history,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_text,
+                    tools=TOOLS,
+                    temperature=0.7,
+                ),
+            )
+            break
+        except Exception as exc:
+            if ("503" in str(exc) or "UNAVAILABLE" in str(exc)) and attempt < 2:
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            raise
 
     reply_text = response.text or "I didn't receive a response."
     history.append(
