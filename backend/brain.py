@@ -1,6 +1,7 @@
 import mimetypes
 from pathlib import Path
 from typing import Dict, List, Optional
+from urllib.parse import quote
 from google import genai
 from google.genai import types
 from backend.config import GEMINI_API_KEY, GEMINI_MODEL
@@ -15,7 +16,8 @@ SYSTEM_INSTRUCTION = (
     "and fetch_webpage. When they ask to edit an uploaded Word/Excel file or generate a chart, "
     "When the user asks to edit an uploaded PDF/Word/Excel file or generate a chart, "
     "use the document tools and share the returned download URL. Use plain Unicode symbols (like × and →) instead of LaTeX $...$ math. "
-    "Always maintain a polite, professional, and natural tone; avoid casual slang like 'bro'."
+    "Always maintain a polite, professional, and natural tone; avoid casual slang like 'bro'. "
+    "For educational or conceptual questions, give thorough, well-structured answers with clear headings, bullet points, and a comparison table when helpful."
 )
 
 _sessions: Dict[str, List[types.Content]] = {}
@@ -61,7 +63,7 @@ def edit_pdf_document(filename: str, find_text: str, replace_text: str) -> str:
     if not src.exists():
         return f"File not found: {filename}"
     out = documents.edit_pdf_replace(src, find_text, replace_text)
-    return f"Edited file ready: /files/outputs/{out.name}"
+    return f"Edited file ready: /files/outputs/{quote(out.name)}"
 
 
 def edit_word_document(filename: str, find_text: str, replace_text: str) -> str:
@@ -70,7 +72,7 @@ def edit_word_document(filename: str, find_text: str, replace_text: str) -> str:
     if not src.exists():
         return f"File not found: {filename}"
     out = documents.edit_docx_replace(src, find_text, replace_text)
-    return f"Edited file ready: /files/outputs/{out.name}"
+    return f"Edited file ready: /files/outputs/{quote(out.name)}"
 
 
 def edit_excel_spreadsheet(
@@ -81,7 +83,7 @@ def edit_excel_spreadsheet(
     if not src.exists():
         return f"File not found: {filename}"
     out = documents.edit_excel_cell(src, sheet_name or None, cell_ref, new_value)
-    return f"Edited file ready: /files/outputs/{out.name}"
+    return f"Edited file ready: /files/outputs/{quote(out.name)}"
 
 
 def generate_data_chart(
@@ -120,6 +122,24 @@ def github_repo_info(repo: str) -> dict:
     return coding.github_repo_info(repo)
 
 
+def convert_pdf_to_word(filename: str) -> str:
+    """Convert an uploaded PDF file to Word (.docx) preserving formatting. Returns download path."""
+    src = documents.UPLOADS_DIR / filename
+    if not src.exists():
+        return f"File not found: {filename}"
+    out = documents.pdf_to_word(src)
+    return f"Converted Word file ready: /files/outputs/{quote(out.name)}"
+
+
+def convert_word_to_pdf(filename: str) -> str:
+    """Convert an uploaded Word (.docx) file to PDF preserving formatting. Returns download path."""
+    src = documents.UPLOADS_DIR / filename
+    if not src.exists():
+        return f"File not found: {filename}"
+    out = documents.word_to_pdf(src)
+    return f"Converted PDF file ready: /files/outputs/{quote(out.name)}"
+
+
 TOOLS = [
     web_search,
     fetch_webpage,
@@ -127,6 +147,8 @@ TOOLS = [
     edit_word_document,
     edit_excel_spreadsheet,
     generate_data_chart,
+    convert_pdf_to_word,
+    convert_word_to_pdf,
     add_task,
     list_tasks,
     complete_task,

@@ -133,3 +133,34 @@ def generate_chart(
     fig.savefig(str(out_path), dpi=150)
     plt.close(fig)
     return out_path
+
+
+def pdf_to_word(file_path: Path) -> Path:
+    """Convert a PDF file to Word (.docx) using Microsoft Word if available, else pdf2docx."""
+    out_path = OUTPUTS_DIR / f"{file_path.stem}.docx"
+    try:
+        import pythoncom
+        import win32com.client
+        pythoncom.CoInitialize()
+        word = win32com.client.Dispatch("Word.Application")
+        word.Visible = False
+        word.DisplayAlerts = 0
+        doc = word.Documents.Open(str(file_path.resolve()), ConfirmConversions=False)
+        doc.SaveAs2(str(out_path.resolve()), FileFormat=16)  # 16 = wdFormatDocumentDefault (.docx)
+        doc.Close(False)
+        word.Quit()
+        return out_path
+    except Exception:
+        from pdf2docx import Converter
+        cv = Converter(str(file_path))
+        cv.convert(str(out_path))
+        cv.close()
+        return out_path
+
+
+def word_to_pdf(file_path: Path) -> Path:
+    """Convert a Word (.docx) file to PDF while preserving layout and formatting."""
+    from docx2pdf import convert
+    out_path = OUTPUTS_DIR / f"{file_path.stem}.pdf"
+    convert(str(file_path), str(out_path))
+    return out_path
